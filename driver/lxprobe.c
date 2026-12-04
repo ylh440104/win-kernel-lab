@@ -1398,5 +1398,8 @@ printf("  writeLen=%lu\n", q.WriteLength);
     }
 
     CloseHandle(device);
+    fflush(stdout);
+    fflush(stderr);
+    TerminateProcess(GetCurrentProcess(), 0);
     return 0;
 }
