@@ -11,7 +11,7 @@ typedef struct _LX_FILE_VIEW
 static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
-static ULONG g_FileOverlayEnable = 0;
+static ULONG g_FileOverlayEnable = 1;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
@@ -182,11 +182,19 @@ static ULONG64 LxGetElfMemorySpan(HANDLE FileHandle, ULONG64 FileSize)
         }
         pVaddr = *(ULONG64 *)(ph + 0x10);
         pMemsz = *(ULONG64 *)(ph + 0x28);
-        if (pMemsz == 0 || pVaddr > 0x40000000ull || pMemsz > 0x40000000ull || pVaddr + pMemsz < pVaddr)
+        if (pMemsz == 0 || pVaddr + pMemsz < pVaddr)
+        {
+            continue;
+        }
+        if (pVaddr > FileSize + 0x1000000ull)
         {
             continue;
         }
         end = pVaddr + pMemsz;
+        if (end > FileSize + 0x1000000ull)
+        {
+            end = FileSize + 0x1000000ull;
+        }
         if (end > maxEnd)
         {
             maxEnd = end;
@@ -310,6 +318,10 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         {
             continue;
         }
+        if (pVaddr > FileSize + 0x1000000ull)
+        {
+            continue;
+        }
         copied = LxCopyFileIntoView(FileHandle, ViewBase + pVaddr, pOffset, pFilesz);
         if ((LONG64)copied < 0)
         {
@@ -317,7 +329,7 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             return (ULONG64)(-14);
         }
         fixedTotal += copied;
-        if (pMemsz > pFilesz && pVaddr < WholeSize)
+        if (pMemsz > pFilesz && pVaddr < WholeSize && pMemsz - pFilesz <= 0x800000ull)
         {
             ULONG64 bssStart = pVaddr + pFilesz;
             ULONG64 bssLength = pMemsz - pFilesz;
