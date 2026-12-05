@@ -918,6 +918,7 @@ static ULONG g_ElfSegStatus[LX_ELF_MAX_SEGMENTS];
 static ULONG64 g_ElfCopiedTotal = 0;
 static ULONG64 g_ElfViewSize = 0;
 static volatile ULONG64 g_SyscallCount = 0;
+static ULONG g_SyscallFuseTripped = 0;
 static volatile ULONG64 g_LastContext = 0;
 static volatile ULONG64 g_LastSyscallNo = 0;
 static volatile ULONG64 g_SyscallHandlerAddr = 0;
@@ -4342,6 +4343,11 @@ static NTSTATUS LxSysDispatch(PVOID Args)
     context = argument[0];
     g_SyscallCount++;
     g_LastContext = context;
+    if (g_SyscallCount > 60)
+    {
+        g_SyscallFuseTripped = 1;
+        return (ULONG64)(-38);
+    }
     if (g_SyscallCount > 512)
     {
         g_FuseTripped = g_SyscallCount;
@@ -10242,6 +10248,7 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             for (i = 0; i < 4; i++)
             {
                 result->MmapContext[32 + i] = g_ExcDynTail[i];
+            result->MmapContext[39] = (ULONG64)g_SyscallFuseTripped;
             }
 
             for (i = 0; i < 16; i++)
