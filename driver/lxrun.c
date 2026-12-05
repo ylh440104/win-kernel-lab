@@ -4481,6 +4481,8 @@ static ULONG64 g_ExcFrameWords[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static ULONG64 g_ExcTailWords[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 static volatile ULONG g_ExcReturnValue = 0;
 static ULONG64 g_ExcEscapePage = 0;
+static ULONG64 g_ExcEscapeStatus = 0;
+static ULONG64 g_ExcEscapeBase = 0;
 static ULONG g_ExcEscapeReady = 0;
 static ULONG64 g_ExcEscapeCount = 0;
 static ULONG64 g_ExcRepeatRip = 0;
@@ -4503,6 +4505,8 @@ static ULONG64 LxEnsureEscapePage(VOID)
     }
     st = ZwAllocateVirtualMemory((HANDLE)g_LastPicoHandle, &base, 0, &size,
                                  MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    g_ExcEscapeStatus = (ULONG64)st | 0x500000000ull;
+    g_ExcEscapeBase = (ULONG64)(ULONG_PTR)base;
     if (!NT_SUCCESS(st) || base == NULL)
     {
         g_ExcEscapeReady = 0xDEAD;
@@ -4696,16 +4700,9 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     if (Record != NULL && TrapFrame != NULL && g_ExceptionCount > 8)
     {
         ULONG64 faultRip = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
-        if (faultRip == g_ExcRepeatRip)
-        {
-            g_ExcRepeatCount++;
-        }
-        else
-        {
-            g_ExcRepeatRip = faultRip;
-            g_ExcRepeatCount = 1;
-        }
-        if (g_ExcRepeatCount >= 64)
+        g_ExcRepeatRip = faultRip;
+        g_ExcRepeatCount++;
+        if (g_ExcRepeatCount == 300)
         {
             ULONG64 escape = LxEnsureEscapePage();
             if (escape != 0)
@@ -4718,7 +4715,6 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
                     RtlCopyMemory((PUCHAR)TrapFrame + 0x168, &escape, 8);
                     RtlCopyMemory((PUCHAR)TrapFrame + 0x148, &zero, 8);
                     g_ExcEscapeCount++;
-                    g_ExcRepeatCount = 0;
                 }
                 __except (EXCEPTION_EXECUTE_HANDLER)
                 {
@@ -10324,7 +10320,8 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->MmapContext[36] = g_ExcEscapeCount;
             result->MmapContext[37] = g_ExcRepeatRip;
             result->MmapContext[38] = (ULONG64)g_ExcRepeatCount;
-            result->MmapContext[39] = (ULONG64)g_ExcEscapeReady;
+            result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
+            result->MmapContext[34] = g_ExcEscapeBase;
             }
 
             for (i = 0; i < 16; i++)

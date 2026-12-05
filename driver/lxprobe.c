@@ -1328,7 +1328,8 @@ printf("  writeLen=%lu\n", q.WriteLength);
                 {
                     printf(" %llx", (unsigned long long)q.MmapContext[32 + di]);
                 }
-                printf("  ESCAPE: page=0x%llx count=%llu ready=%llu\n", (unsigned long long)q.MmapContext[35], (unsigned long long)q.MmapContext[36], (unsigned long long)q.MmapContext[39]);
+                printf("  ESCAPE: page=0x%llx count=%llu status=%llx\n", (unsigned long long)q.MmapContext[35], (unsigned long long)q.MmapContext[36], (unsigned long long)q.MmapContext[39]);
+                printf("  ESCBASE: 0x%llx\n", (unsigned long long)q.MmapContext[34]);
                 printf("  REPEAT: rip=0x%llx count=%llu\n", (unsigned long long)q.MmapContext[37], (unsigned long long)q.MmapContext[38]);
                 printf("\n  EXCLINFO:");
                 for (di = 0; di < 8; di++)
