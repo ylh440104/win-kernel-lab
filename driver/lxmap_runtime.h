@@ -12,6 +12,9 @@ static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
 static ULONG g_FileOverlayEnable = 1;
+static ULONG g_FileMmapCalls = 0;
+static ULONG64 g_FileMmapSeq[8];
+static ULONG g_FileMmapSeqCount = 0;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
@@ -390,6 +393,18 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     g_MmapDebug[7] = 0xAAu;
     g_MmapDebug[10] = (ULONG64)g_FileViewCount;
     g_MmapDebug[11] = 0;
+    g_FileMmapCalls++;
+    {
+        ULONG seqSlot = g_FileMmapSeqCount % 8;
+        g_FileMmapSeq[seqSlot] = (address & 0xFFFFFFFFull) | ((offset & 0xFFFFFFull) << 32) |
+                                 ((ULONG64)(fd & 0xFF) << 56);
+        g_FileMmapSeqCount++;
+    }
+    if (g_FileMmapCalls > 40)
+    {
+        g_MmapDebug[11] = 0xFBu;
+        return (ULONG64)(-12);
+    }
     if (length == 0 || length > 0x40000000ull || (offset & 0xFFFull) != 0)
     {
         if (g_FileMmapFail[0] == 0)
@@ -460,6 +475,10 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     {
         wholeSize = offset + length;
     }
+    if (wholeSize > 0x2000000ull)
+    {
+        wholeSize = 0x2000000ull;
+    }
     base = requestBase != 0 ? (PVOID)(ULONG_PTR)requestBase : NULL;
     viewSize = (SIZE_T)wholeSize;
     if (g_PicoProcessObject != NULL && PsGetCurrentProcess() != g_PicoProcessObject)
@@ -504,7 +523,7 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
             KeStackAttachProcess(g_PicoProcessObject, (PVOID)&apcState);
             copyAttached = TRUE;
         }
-        copied = LxCopyFileIntoView(g_FdTable[fd].Handle, viewBase, 0, wholeSize);
+        copied = LxCopyFileIntoView(g_FdTable[fd].Handle, viewBase, 0, wholeSize > 0x400000ull ? 0x400000ull : wholeSize);
         if ((LONG64)copied >= 0 && g_FileOverlayEnable != 0)
         {
             shifted = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
