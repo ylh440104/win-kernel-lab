@@ -400,11 +400,6 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
                                  ((ULONG64)(fd & 0xFF) << 56);
         g_FileMmapSeqCount++;
     }
-    if (g_FileMmapCalls > 40)
-    {
-        g_MmapDebug[11] = 0xFBu;
-        return (ULONG64)(-12);
-    }
     if (length == 0 || length > 0x40000000ull || (offset & 0xFFFull) != 0)
     {
         if (g_FileMmapFail[0] == 0)
