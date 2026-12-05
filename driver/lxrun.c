@@ -1005,6 +1005,7 @@ static ULONG64 g_DiagGlobalSinm = 0;
 static ULONG64 g_DiagMainGot = 0;
 static ULONG g_ThreadStatus = 0xFFFFFFFFu;
 static ULONG g_StackMapStatus = 0xFFFFFFFFu;
+static ULONG g_StackMapRetry = 0;
 static ULONG64 g_ThreadHandle = 0;
 static ULONG64 g_ResumeThreadFn = 0;
 static ULONG64 g_SuspendThreadFn = 0;
@@ -9319,7 +9320,14 @@ static void LxCreatePicoThread(void)
 
     status = ZwMapViewOfSection(sectionHandle, (HANDLE)g_LastPicoHandle, &baseAddress, 0, 0, NULL, &viewSize,
                                 ViewUnmap, 0, PAGE_READWRITE);
-
+    if (!NT_SUCCESS(status))
+    {
+        baseAddress = NULL;
+        viewSize = 0;
+        status = ZwMapViewOfSection(sectionHandle, (HANDLE)g_LastPicoHandle, &baseAddress, 0, 0, NULL, &viewSize,
+                                    ViewUnmap, 0, PAGE_READWRITE);
+        g_StackMapRetry = 1;
+    }
     g_StackMapStatus = (ULONG)status;
     g_StackBase = (ULONG64)(ULONG_PTR)baseAddress;
 
@@ -10046,6 +10054,7 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             LxCreatePicoThread();
             result->ThreadStatus = g_ThreadStatus;
             result->StackMapStatus = g_StackMapStatus;
+            result->StatDebug[11] = (ULONG64)g_StackMapRetry;
             result->StackBase = g_StackBase;
             result->ThreadHandle = g_ThreadHandle;
             result->SyscallCount = g_SyscallCount;
