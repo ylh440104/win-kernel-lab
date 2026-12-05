@@ -11,7 +11,7 @@ typedef struct _LX_FILE_VIEW
 static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
-static ULONG g_FileOverlayEnable = 0;
+static ULONG g_FileOverlayEnable = 1;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
@@ -137,6 +137,92 @@ static ULONG64 LxCopyFileIntoView(HANDLE FileHandle, ULONG64 TargetBase, ULONG64
     return done;
 }
 
+static ULONG64 LxGetElfMemorySpan(HANDLE FileHandle, ULONG64 FileSize)
+{
+    UCHAR header[64];
+    UCHAR *phdrs;
+    ULONG64 phoff;
+    ULONG phnum;
+    ULONG phentsize;
+    ULONG index;
+    ULONG64 maxEnd = 0;
+    IO_STATUS_BLOCK io;
+    LARGE_INTEGER offset;
+    RtlZeroMemory(header, sizeof(header));
+    RtlZeroMemory(&io, sizeof(io));
+    offset.QuadPart = 0;
+    if (!NT_SUCCESS(ZwReadFile(FileHandle, NULL, NULL, NULL, &io, header, sizeof(header), &offset, NULL)) ||
+        io.Information < 64 || header[0] != 0x7F || header[1] != 'E' || header[2] != 'L' || header[3] != 'F')
+    {
+        return 0;
+    }
+    phoff = *(ULONG64 *)(header + 0x20);
+    phentsize = *(USHORT *)(header + 0x36);
+    phnum = *(USHORT *)(header + 0x38);
+    if (phentsize < 56 || phnum == 0 || phnum > 32 || phoff > FileSize ||
+        phoff + (ULONG64)phnum * phentsize > FileSize)
+    {
+        return 0;
+    }
+    phdrs = (UCHAR *)ExAllocatePool2(POOL_FLAG_NON_PAGED, (SIZE_T)(phnum * phentsize), 'pExL');
+    if (phdrs == NULL)
+    {
+        return 0;
+    }
+    RtlZeroMemory(&io, sizeof(io));
+    offset.QuadPart = (LONGLONG)phoff;
+    if (!NT_SUCCESS(ZwReadFile(FileHandle, NULL, NULL, NULL, &io, phdrs, (ULONG)(phnum * phentsize),
+                              &offset, NULL)) || io.Information < phnum * phentsize)
+    {
+        ExFreePoolWithTag(phdrs, 'pExL');
+        return 0;
+    }
+    for (index = 0; index < phnum; index++)
+    {
+        UCHAR *ph = phdrs + index * phentsize;
+        ULONG64 pVaddr;
+        ULONG64 pMemsz;
+        ULONG64 end;
+        if (*(ULONG *)ph != 1)
+        {
+            continue;
+        }
+        pVaddr = *(ULONG64 *)(ph + 0x10);
+        pMemsz = *(ULONG64 *)(ph + 0x28);
+        if (pMemsz == 0 || pVaddr > 0x40000000ull || pMemsz > 0x40000000ull || pVaddr + pMemsz < pVaddr)
+        {
+            continue;
+        }
+        end = pVaddr + pMemsz;
+        if (end > maxEnd)
+        {
+            maxEnd = end;
+        }
+    }
+    ExFreePoolWithTag(phdrs, 'pExL');
+    return (maxEnd + 0xFFFull) & ~0xFFFull;
+}
+
+static ULONG64 LxZeroUserRange(ULONG64 Address, ULONG64 Length)
+{
+    ULONG64 done = 0;
+    while (done < Length)
+    {
+        ULONG64 zero = 0;
+        ULONG64 n = (Length - done > sizeof(zero)) ? sizeof(zero) : Length - done;
+        __try
+        {
+            RtlCopyMemory((PVOID)(ULONG_PTR)(Address + done), &zero, (SIZE_T)n);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return (ULONG64)(-14);
+        }
+        done += n;
+    }
+    return done;
+}
+
 static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULONG64 ViewBase,
                                         ULONG64 WholeSize)
 {
@@ -195,6 +281,7 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         ULONG64 pOffset;
         ULONG64 pVaddr;
         ULONG64 pFilesz;
+        ULONG64 pMemsz;
         ULONG64 limit;
         ULONG64 copied;
         if (type != 1)
@@ -204,6 +291,7 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         pOffset = *(ULONG64 *)(ph + 0x08);
         pVaddr = *(ULONG64 *)(ph + 0x10);
         pFilesz = *(ULONG64 *)(ph + 0x20);
+        pMemsz = *(ULONG64 *)(ph + 0x28);
         if (pFilesz == 0 || pOffset >= FileSize)
         {
             continue;
@@ -236,6 +324,21 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             return (ULONG64)(-14);
         }
         fixedTotal += copied;
+        if (pMemsz > pFilesz && pVaddr < WholeSize)
+        {
+            ULONG64 bssStart = pVaddr + pFilesz;
+            ULONG64 bssLength = pMemsz - pFilesz;
+            if (bssStart < WholeSize && bssLength <= WholeSize - bssStart)
+            {
+                ULONG64 zeroed = LxZeroUserRange(ViewBase + bssStart, bssLength);
+                if ((LONG64)zeroed < 0)
+                {
+                    ExFreePoolWithTag(phdrs, 'pExL');
+                    return (ULONG64)(-14);
+                }
+                fixedTotal += zeroed;
+            }
+        }
     }
     ExFreePoolWithTag(phdrs, 'pExL');
     return fixedTotal;
@@ -340,6 +443,14 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     }
     g_MmapDebug[9] = (ULONG64)fileInfo.EndOfFile.QuadPart;
     wholeSize = ((ULONG64)fileInfo.EndOfFile.QuadPart + 0xFFFull) & ~0xFFFull;
+    {
+        ULONG64 elfSpan = LxGetElfMemorySpan(g_FdTable[fd].Handle,
+                                             (ULONG64)fileInfo.EndOfFile.QuadPart);
+        if (elfSpan > wholeSize)
+        {
+            wholeSize = elfSpan;
+        }
+    }
     if (wholeSize < offset + length)
     {
         wholeSize = offset + length;
