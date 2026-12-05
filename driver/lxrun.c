@@ -4481,7 +4481,6 @@ static ULONG64 g_ExcTailWords[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 static volatile ULONG g_ExcReturnValue = 0;
 static ULONG64 g_ExcAddrSeq[4] = {0, 0, 0, 0};
 static ULONG g_ExcFuseTripped = 0;
-static ULONG g_ExcSkipCount = 0;
 static KEVENT g_ExcParkEvent;
 static ULONG g_ExcParkReady = 0;
 static ULONG g_ExcParkCount = 0;
@@ -4649,23 +4648,6 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     if (g_ExceptionCount <= RTL_NUMBER_OF(g_ExcAddrSeq) && Record != NULL)
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
-    }
-    if (g_ExceptionCount > 5000 && TrapFrame != NULL && Record != NULL)
-    {
-        ULONG64 faultRip = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
-        if (faultRip == 0x15015e11ull)
-        {
-            ULONG64 skipRip = faultRip + 4;
-            __try
-            {
-                RtlCopyMemory((PUCHAR)TrapFrame + 0x168, &skipRip, 8);
-                g_ExcSkipCount++;
-            }
-            __except (EXCEPTION_EXECUTE_HANDLER)
-            {
-                g_ExcSkipCount = 0xDEAD;
-            }
-        }
     }
     return 0;
 }
@@ -10310,7 +10292,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->ReadDebug[3] = g_ExcRecAddr;
             result->ReadDebug[4] = g_ExcRecInfo1;
             result->ReadDebug[5] = g_ExcCr2;
-            result->MmapContext[36] = (ULONG64)g_ExcSkipCount;
             result->ReadDebug[6] = (ULONG64)g_ExcFuseTripped;
             result->ReadDebug[7] = g_ExitCalled;
 
