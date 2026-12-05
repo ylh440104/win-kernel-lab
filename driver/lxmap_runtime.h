@@ -11,7 +11,7 @@ typedef struct _LX_FILE_VIEW
 static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
-static ULONG g_FileOverlayEnable = 1;
+static ULONG g_FileOverlayEnable = 0;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
