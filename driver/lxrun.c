@@ -4481,6 +4481,28 @@ static ULONG64 g_ExcTailWords[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 static volatile ULONG g_ExcReturnValue = 0;
 static ULONG64 g_ExcAddrSeq[4] = {0, 0, 0, 0};
 static ULONG g_ExcFuseTripped = 0;
+static WORK_QUEUE_ITEM g_ExcFuseItem;
+static ULONG g_ExcFuseQueued = 0;
+static ULONG g_ExcFuseTermStatus = 0xFFFFFFFFu;
+
+static VOID LxExcFuseTerminate(PVOID Context)
+{
+    NTSTATUS st = STATUS_UNSUCCESSFUL;
+    UNREFERENCED_PARAMETER(Context);
+    if (g_TerminateThreadFn != 0 && g_PicoThreadObject != 0)
+    {
+        __try
+        {
+            st = ((NTSTATUS (*)(PVOID, NTSTATUS, UCHAR))g_TerminateThreadFn)(
+                g_PicoThreadObject, STATUS_ACCESS_VIOLATION, 1);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            st = 0xDEAD0001u;
+        }
+    }
+    g_ExcFuseTermStatus = (ULONG)st;
+}
 static ULONG g_ExcFuseSuspended = 0;
 static ULONG64 g_ExcChain[5] = {0, 0, 0, 0, 0};
 static ULONG64 g_ExcChainMap[4] = {0, 0, 0, 0};
@@ -4520,6 +4542,7 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
 {
     UNREFERENCED_PARAMETER(ExceptionFrame);
     UNREFERENCED_PARAMETER(PreviousMode);
+    UNREFERENCED_PARAMETER(FirstChance);
     g_ExceptionCount++;
     if (g_ExceptionDumpDone == 0 && Record != NULL)
     {
@@ -4637,10 +4660,12 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
     }
-    if (g_ExceptionCount > 200000 && FirstChance)
+    if (g_ExceptionCount >= 50000 && g_ExcFuseQueued == 0)
     {
+        g_ExcFuseQueued = 1;
         g_ExcFuseTripped = 1;
-        return (ULONG64)STATUS_ACCESS_VIOLATION;
+        ExInitializeWorkItem(&g_ExcFuseItem, LxExcFuseTerminate, NULL);
+        ExQueueWorkItem(&g_ExcFuseItem, DelayedWorkQueue);
     }
     return 0;
 }
@@ -10285,6 +10310,7 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->ReadDebug[3] = g_ExcRecAddr;
             result->ReadDebug[4] = g_ExcRecInfo1;
             result->ReadDebug[5] = g_ExcCr2;
+            result->MmapContext[36] = (ULONG64)g_ExcFuseTermStatus;
             result->ReadDebug[6] = (ULONG64)g_ExcFuseTripped;
             result->ReadDebug[7] = g_ExitCalled;
 
