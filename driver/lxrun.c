@@ -4481,6 +4481,9 @@ static ULONG64 g_ExcTailWords[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 static volatile ULONG g_ExcReturnValue = 0;
 static ULONG64 g_ExcAddrSeq[4] = {0, 0, 0, 0};
 static ULONG g_ExcFuseTripped = 0;
+static KEVENT g_ExcParkEvent;
+static ULONG g_ExcParkReady = 0;
+static ULONG g_ExcParkCount = 0;
 static VOID LxEnsureExcPark(VOID)
 {
     if (InterlockedCompareExchange((LONG volatile *)&g_ExcParkReady, 1, 0) == 0)
@@ -4489,9 +4492,6 @@ static VOID LxEnsureExcPark(VOID)
         g_ExcParkReady = 2;
     }
 }
-static KEVENT g_ExcParkEvent;
-static ULONG g_ExcParkReady = 0;
-static ULONG g_ExcParkCount = 0;
 static ULONG g_ExcFuseSuspended = 0;
 static ULONG64 g_ExcChain[5] = {0, 0, 0, 0, 0};
 static ULONG64 g_ExcChainMap[4] = {0, 0, 0, 0};
