@@ -484,7 +484,25 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     g_MmapDebug[8] = viewBase;
     g_MmapDebug[7] = (ULONG64)viewSize;
     {
-        ULONG64 copied = LxCopyFileIntoView(g_FdTable[fd].Handle, viewBase, 0, wholeSize);
+        ULONG64 copied;
+        ULONG64 shifted = 0;
+        BOOLEAN copyAttached = FALSE;
+        if (g_PicoProcessObject != NULL && PsGetCurrentProcess() != g_PicoProcessObject)
+        {
+            KeStackAttachProcess(g_PicoProcessObject, (PVOID)&apcState);
+            copyAttached = TRUE;
+        }
+        copied = LxCopyFileIntoView(g_FdTable[fd].Handle, viewBase, 0, wholeSize);
+        if ((LONG64)copied >= 0 && g_FileOverlayEnable != 0)
+        {
+            shifted = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
+                                               (ULONG64)fileInfo.EndOfFile.QuadPart,
+                                               viewBase, wholeSize);
+        }
+        if (copyAttached)
+        {
+            KeUnstackDetachProcess((PVOID)&apcState);
+        }
         if ((LONG64)copied < 0)
         {
             g_MmapDebug[11] = 0xF8u;
@@ -493,9 +511,6 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
         g_MmapDebug[9] = copied;
         if (g_FileOverlayEnable != 0)
         {
-            ULONG64 shifted = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
-                                                       (ULONG64)fileInfo.EndOfFile.QuadPart,
-                                                       viewBase, wholeSize);
             if ((LONG64)shifted < 0)
             {
                 g_MmapDebug[11] = 0xFAu;
