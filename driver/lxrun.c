@@ -4343,11 +4343,6 @@ static NTSTATUS LxSysDispatch(PVOID Args)
     context = argument[0];
     g_SyscallCount++;
     g_LastContext = context;
-    if (g_SyscallCount > 60)
-    {
-        g_SyscallFuseTripped = 1;
-        return (ULONG64)(-38);
-    }
     if (g_SyscallCount > 512)
     {
         g_FuseTripped = g_SyscallCount;
