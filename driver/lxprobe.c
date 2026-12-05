@@ -976,8 +976,21 @@ static int SendLoadElf(HANDLE device, const wchar_t *Path)
     return q.ElfStatus == 0;
 }
 
+static DWORD WINAPI LxProbeWatchdog(LPVOID Parameter)
+{
+    UNREFERENCED_PARAMETER(Parameter);
+    Sleep(90000);
+    fflush(stdout);
+    fflush(stderr);
+    TerminateProcess(GetCurrentProcess(), 0);
+    return 0;
+}
+
 int main(void)
 {
+    CreateThread(NULL, 0, LxProbeWatchdog, NULL, 0, NULL);
+    setvbuf(stdout, NULL, _IONBF, 0);
+    setvbuf(stderr, NULL, _IONBF, 0);
     HANDLE device;
     LX_QUERY_RESULT q;
     DWORD ret;
