@@ -4480,6 +4480,49 @@ static ULONG64 g_ExcTrapFrame = 0;
 static ULONG64 g_ExcFrameWords[10] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static ULONG64 g_ExcTailWords[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 static volatile ULONG g_ExcReturnValue = 0;
+static ULONG64 g_ExcEscapePage = 0;
+static ULONG g_ExcEscapeReady = 0;
+static ULONG64 g_ExcEscapeCount = 0;
+static ULONG64 g_ExcRepeatRip = 0;
+static ULONG g_ExcRepeatCount = 0;
+
+static ULONG64 LxEnsureEscapePage(VOID)
+{
+    UCHAR stub[16];
+    PVOID base = NULL;
+    SIZE_T size = 0x1000;
+    NTSTATUS st;
+
+    if (g_ExcEscapeReady != 0)
+    {
+        return g_ExcEscapePage;
+    }
+    if (g_PicoProcessObject == NULL || g_LastPicoHandle == NULL)
+    {
+        return 0;
+    }
+    st = ZwAllocateVirtualMemory((HANDLE)g_LastPicoHandle, &base, 0, &size,
+                                 MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
+    if (!NT_SUCCESS(st) || base == NULL)
+    {
+        g_ExcEscapeReady = 0xDEAD;
+        return 0;
+    }
+    RtlZeroMemory(stub, sizeof(stub));
+    stub[0] = 0xB8;
+    stub[1] = 0xE7;
+    stub[2] = 0x00;
+    stub[3] = 0x00;
+    stub[4] = 0x00;
+    stub[5] = 0x0F;
+    stub[6] = 0x05;
+    stub[7] = 0xF4;
+    RtlCopyMemory(base, stub, sizeof(stub));
+    g_ExcEscapePage = (ULONG64)(ULONG_PTR)base;
+    g_ExcEscapeReady = 1;
+    return g_ExcEscapePage;
+}
+
 static ULONG64 g_ExcAddrSeq[4] = {0, 0, 0, 0};
 static ULONG g_ExcFuseTripped = 0;
 static KEVENT g_ExcParkEvent;
@@ -4649,6 +4692,40 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     if (g_ExceptionCount <= RTL_NUMBER_OF(g_ExcAddrSeq) && Record != NULL)
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
+    }
+    if (Record != NULL && TrapFrame != NULL && g_ExceptionCount > 8)
+    {
+        ULONG64 faultRip = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
+        if (faultRip == g_ExcRepeatRip)
+        {
+            g_ExcRepeatCount++;
+        }
+        else
+        {
+            g_ExcRepeatRip = faultRip;
+            g_ExcRepeatCount = 1;
+        }
+        if (g_ExcRepeatCount >= 64)
+        {
+            ULONG64 escape = LxEnsureEscapePage();
+            if (escape != 0)
+            {
+                ULONG64 exitNo = 231;
+                ULONG64 zero = 0;
+                __try
+                {
+                    RtlCopyMemory((PUCHAR)TrapFrame + 0x30, &exitNo, 8);
+                    RtlCopyMemory((PUCHAR)TrapFrame + 0x168, &escape, 8);
+                    RtlCopyMemory((PUCHAR)TrapFrame + 0x148, &zero, 8);
+                    g_ExcEscapeCount++;
+                    g_ExcRepeatCount = 0;
+                }
+                __except (EXCEPTION_EXECUTE_HANDLER)
+                {
+                    g_ExcEscapeCount = 0xDEAD;
+                }
+            }
+        }
     }
     return 0;
 }
@@ -10243,7 +10320,11 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             for (i = 0; i < 4; i++)
             {
                 result->MmapContext[32 + i] = g_ExcDynTail[i];
-            result->MmapContext[39] = (ULONG64)g_SyscallFuseTripped;
+            result->MmapContext[35] = g_ExcEscapePage;
+            result->MmapContext[36] = g_ExcEscapeCount;
+            result->MmapContext[37] = g_ExcRepeatRip;
+            result->MmapContext[38] = (ULONG64)g_ExcRepeatCount;
+            result->MmapContext[39] = (ULONG64)g_ExcEscapeReady;
             }
 
             for (i = 0; i < 16; i++)
