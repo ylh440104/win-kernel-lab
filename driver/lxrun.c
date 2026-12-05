@@ -4649,18 +4649,6 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
     }
-    if (g_ExceptionCount == 3000)
-    {
-        LxEnsureExcPark();
-    }
-    if (g_ExceptionCount >= 3000 && g_ExcParkReady == 2 && KeGetCurrentIrql() == PASSIVE_LEVEL)
-    {
-        LARGE_INTEGER parkTimeout;
-        g_ExcFuseTripped = 1;
-        g_ExcParkCount++;
-        parkTimeout.QuadPart = -30000000LL;
-        KeWaitForSingleObject(&g_ExcParkEvent, Executive, KernelMode, FALSE, &parkTimeout);
-    }
     return 0;
 }
 
