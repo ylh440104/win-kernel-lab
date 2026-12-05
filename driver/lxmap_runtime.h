@@ -11,7 +11,7 @@ typedef struct _LX_FILE_VIEW
 static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
-static ULONG g_FileOverlayEnable = 0;
+static ULONG g_FileOverlayEnable = 1;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
@@ -88,7 +88,6 @@ static ULONG64 LxCopyFileIntoView(HANDLE FileHandle, ULONG64 TargetBase, ULONG64
         IO_STATUS_BLOCK io;
         LARGE_INTEGER readOffset;
         ULONG chunk = (ULONG)((Length - done > stagingSize) ? stagingSize : Length - done);
-        ULONG copyIndex;
         RtlZeroMemory(&io, sizeof(io));
         RtlZeroMemory(staging, (SIZE_T)chunk);
         readOffset.QuadPart = (LONGLONG)(FileOffset + done);
@@ -107,17 +106,11 @@ static ULONG64 LxCopyFileIntoView(HANDLE FileHandle, ULONG64 TargetBase, ULONG64
         {
             io.Information = chunk;
         }
-        for (copyIndex = 0; copyIndex < io.Information; copyIndex += 8)
         {
-            ULONG64 address = TargetBase + done + copyIndex;
-            ULONG copySize = 8;
-            if (copyIndex + copySize > io.Information)
-            {
-                copySize = io.Information - copyIndex;
-            }
+            ULONG64 address = TargetBase + done;
             __try
             {
-                RtlCopyMemory((PVOID)(ULONG_PTR)address, staging + copyIndex, copySize);
+                RtlCopyMemory((PVOID)(ULONG_PTR)address, staging, (SIZE_T)io.Information);
             }
             __except (EXCEPTION_EXECUTE_HANDLER)
             {
