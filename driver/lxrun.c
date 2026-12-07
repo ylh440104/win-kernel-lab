@@ -10348,14 +10348,13 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
                 result->MmapRaw[i] = g_FileMmapSeq[i];
             }
             result->FileMapTraceCount = g_FileMapTraceCount;
-            for (i = 0; i < 16; i++)
-            {
-                result->MmapDebug[i] = g_MmapDebug[i];
-            }
-
             for (i = 0; i < 40; i++)
             {
                 result->MmapContext[i] = g_MmapContext[i];
+            }
+            for (i = 0; i < 16; i++)
+            {
+                result->MmapDebug[i] = g_MmapDebug[i];
             }
             for (i = 0; i < 16; i++)
             {
