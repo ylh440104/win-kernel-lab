@@ -400,6 +400,14 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
         g_MmapDebug[11] = 0xF3u;
         return (ULONG64)(-21);
     }
+    RtlZeroMemory(&fileInfo, sizeof(fileInfo));
+    status = ZwQueryInformationFile(g_FdTable[fd].Handle, &io, &fileInfo, sizeof(fileInfo),
+                                    FileStandardInformation);
+    if (!NT_SUCCESS(status))
+    {
+        g_MmapDebug[11] = 0xF5u;
+        return LxNtStatusToErrno(status);
+    }
     if ((flags & 0x10u) != 0)
     {
         if (address == 0 || (address & 0xFFFull) != 0)
@@ -467,14 +475,6 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
                 return address;
             }
         }
-    }
-    RtlZeroMemory(&fileInfo, sizeof(fileInfo));
-    status = ZwQueryInformationFile(g_FdTable[fd].Handle, &io, &fileInfo, sizeof(fileInfo),
-                                    FileStandardInformation);
-    if (!NT_SUCCESS(status))
-    {
-        g_MmapDebug[11] = 0xF5u;
-        return LxNtStatusToErrno(status);
     }
     g_MmapDebug[9] = (ULONG64)fileInfo.EndOfFile.QuadPart;
     wholeSize = ((ULONG64)fileInfo.EndOfFile.QuadPart + 0xFFFull) & ~0xFFFull;
