@@ -353,8 +353,12 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     g_FileMmapCalls++;
     {
         ULONG seqSlot = g_FileMmapSeqCount % 8;
-        g_FileMmapSeq[seqSlot] = (address & 0xFFFFFFFFull) | ((offset & 0xFFFFFFull) << 32) |
-                                 ((ULONG64)(fd & 0xFF) << 56);
+        g_FileMmapSeq[seqSlot] = address;
+        if (seqSlot < 4)
+        {
+            g_FileMmapSeq[4 + seqSlot] = (offset & 0xFFFFFFFFull) | ((ULONG64)(ULONG)fd << 32) |
+                                          ((flags & 0xFFFFull) << 48);
+        }
         g_FileMmapSeqCount++;
     }
     if (length == 0 || length > 0x40000000ull || (offset & 0xFFFull) != 0)

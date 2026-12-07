@@ -10334,10 +10334,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapContext[32 + i] = g_ExcDynTail[i];
             }
-            for (i = 0; i < 8; i++)
-            {
-                result->MmapRaw[i] = g_FileMmapSeq[i];
-            }
             result->MmapContext[35] = g_ExcEscapePage;
             result->MmapContext[36] = g_ExcEscapeCount;
             result->MmapContext[37] = g_ExcRepeatRip;
@@ -10345,6 +10341,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
             result->MmapContext[34] = g_ExcEscapeBase;
 
+            for (i = 0; i < 8; i++)
+            {
+                result->MmapRaw[i] = g_FileMmapSeq[i];
+            }
             for (i = 0; i < 16; i++)
             {
                 result->MmapBytes[i] = g_MmapBytes[i];
