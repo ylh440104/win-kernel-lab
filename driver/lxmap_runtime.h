@@ -414,27 +414,43 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
         }
         if (LxFindFileView(fd, requestBase, length, &viewBase))
         {
-            if (g_FileOverlayEnable != 0 && g_FileViewCount != 0)
-            {
-                ULONG64 overlay = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
-                                                           (ULONG64)fileInfo.EndOfFile.QuadPart,
-                                                           viewBase, wholeSize);
-                if ((LONG64)overlay < 0)
-                {
-                    return overlay;
-                }
-                g_MmapDebug[8] = overlay;
-                g_MmapDebug[11] = 0xC2u;
-            }
-            else
-            {
-                g_MmapDebug[8] = viewBase;
-                g_MmapDebug[11] = 0xC1u;
-            }
+            ULONG64 returned = viewBase + offset;
+            g_MmapDebug[8] = viewBase;
+            g_MmapDebug[11] = 0xC1u;
             g_MmapCount++;
-            g_LastMmapAddress = address;
+            g_LastMmapAddress = returned;
             g_LastMmapStatus = 0;
-            return address;
+            return returned;
+        }
+        {
+            ULONG viewIndex;
+            for (viewIndex = 0; viewIndex < g_FileViewCount; viewIndex++)
+            {
+                LX_FILE_VIEW *view = &g_FileViews[viewIndex];
+                ULONG64 wanted;
+                ULONG64 delta;
+                if (!view->Valid || view->Fd != fd || view->Base == 0 || address < offset)
+                {
+                    continue;
+                }
+                wanted = address - offset;
+                if (wanted < view->Base)
+                {
+                    continue;
+                }
+                delta = wanted - view->Base;
+                if (delta > view->Size || length > view->Size - delta)
+                {
+                    continue;
+                }
+                viewBase = wanted;
+                g_MmapDebug[8] = wanted;
+                g_MmapDebug[11] = 0xC3u;
+                g_MmapCount++;
+                g_LastMmapAddress = address;
+                g_LastMmapStatus = 0;
+                return address;
+            }
         }
     }
     RtlZeroMemory(&fileInfo, sizeof(fileInfo));
