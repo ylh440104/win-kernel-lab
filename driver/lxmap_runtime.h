@@ -240,6 +240,7 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
     IO_STATUS_BLOCK io;
     LARGE_INTEGER offset;
     ULONG64 fixedTotal = 0;
+    ULONG diagIndex = 0;
 
     RtlZeroMemory(header, sizeof(header));
     RtlZeroMemory(&io, sizeof(io));
