@@ -17,6 +17,7 @@ static ULONG64 g_FileMmapSeq[8];
 static ULONG g_FileMmapSeqCount = 0;
 static ULONG64 g_FileMapTrace[28];
 static ULONG g_FileMapTraceCount = 0;
+static ULONG64 g_OverlayDiag[16];
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
