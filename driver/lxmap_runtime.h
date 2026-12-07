@@ -289,7 +289,7 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         ULONG64 pVaddr;
         ULONG64 pFilesz;
         ULONG64 copied;
-        if (type != 2)
+        if (type != 1 && type != 2)
         {
             continue;
         }
@@ -301,6 +301,13 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         {
             continue;
         }
+        if (diagIndex < 4)
+        {
+            g_OverlayDiag[diagIndex * 4] = ((ULONG64)type << 56) | ((ULONG64)index << 48) | pOffset;
+            g_OverlayDiag[diagIndex * 4 + 1] = pVaddr;
+            g_OverlayDiag[diagIndex * 4 + 2] = pFilesz;
+            g_OverlayDiag[diagIndex * 4 + 3] = ViewBase + pVaddr;
+        }
         copied = LxCopyFileIntoView(FileHandle, ViewBase + pVaddr, pOffset, pFilesz);
         if ((LONG64)copied < 0)
         {
@@ -308,6 +315,19 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             return (ULONG64)(-14);
         }
         fixedTotal += copied;
+        diagIndex++;
+    }
+    {
+        ULONG64 dynBase = ViewBase + 0x203940ull;
+        __try
+        {
+            RtlCopyMemory(&g_OverlayDiag[12], &diagIndex, sizeof(diagIndex));
+            RtlCopyMemory(&g_OverlayDiag[13], (PVOID)(ULONG_PTR)dynBase, 8);
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            g_OverlayDiag[13] = 0xBAD00003ull;
+        }
     }
     ExFreePoolWithTag(phdrs, 'pExL');
     return fixedTotal;
