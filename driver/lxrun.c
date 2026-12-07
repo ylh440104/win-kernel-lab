@@ -10347,17 +10347,13 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
             result->MmapContext[34] = g_ExcEscapeBase;
 
-            for (i = 0; i < 12; i++)
+            for (i = 0; i < 28; i++)
             {
-                result->FileMapTrace[i] = g_OverlayDiag[i];
-            }
-            for (i = 0; i < 12; i++)
-            {
-                result->MmapContext[i] = g_OverlayDiag[i];
+                result->FileMapTrace[i] = g_FileMapTrace[i];
             }
             for (i = 0; i < 16; i++)
             {
-                result->FileMapTrace[12 + i] = g_FileMapTrace[i];
+                result->MmapBytes[i] = (UCHAR)((ULONG64 *)g_OverlayDiag)[i];
             }
             for (i = 0; i < 8; i++)
             {
