@@ -336,10 +336,12 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
     }
     {
         ULONG64 dynBase = ViewBase + 0x203940ull;
+        ULONGLONG sig = 0;
+        g_OverlayDiag[12] = diagIndex;
         __try
         {
-            RtlCopyMemory(&g_OverlayDiag[12], &diagIndex, sizeof(diagIndex));
-            RtlCopyMemory(&g_OverlayDiag[13], (PVOID)(ULONG_PTR)dynBase, 8);
+            RtlCopyMemory(&sig, (PVOID)(ULONG_PTR)dynBase, sizeof(sig));
+            g_OverlayDiag[13] = sig;
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
