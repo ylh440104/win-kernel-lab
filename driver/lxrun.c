@@ -10323,6 +10323,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
             }
+            for (i = 0; i < 12; i++)
+            {
+                result->MmapDebug[i] = g_OverlayDiag[i];
+            }
 
             for (i = 0; i < 40; i++)
             {
@@ -10336,10 +10340,7 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapContext[24 + i] = g_ExcLInfo[i];
             }
-            for (i = 0; i < 12; i++)
-            {
-                result->MmapDebug[i] = g_OverlayDiag[i];
-            }
+
             for (i = 0; i < 4; i++)
             {
                 result->MmapContext[32 + i] = g_ExcDynTail[i];
