@@ -422,6 +422,8 @@ typedef struct _LX_QUERY_RESULT
     ULONG64 AtPhdr;
     ULONG64 AtPhnum;
     ULONG64 FileMmapFail[4];
+    ULONG64 FileMapTrace[28];
+    ULONG FileMapTraceCount;
 } LX_QUERY_RESULT;
 
 typedef struct _LX_ELF_SEG
@@ -1297,6 +1299,22 @@ printf("  writeLen=%lu\n", q.WriteLength);
                     printf(" %016llx", (unsigned long long)q.MmapRaw[bi]);
                 }
                 printf("\n");
+            }
+            printf("  FILEMAPTRACE: count=%lu\n", q.FileMapTraceCount);
+            {
+                int fi;
+                for (fi = 0; fi < q.FileMapTraceCount && fi < 4; fi++)
+                {
+                    int fb = fi * 7;
+                    printf("    [%d] addr=%llx len=%llx prot=%llx flags=%llx fd=%llx off=%llx ret=%llx\n",
+                           fi, (unsigned long long)q.FileMapTrace[fb],
+                           (unsigned long long)q.FileMapTrace[fb + 1],
+                           (unsigned long long)q.FileMapTrace[fb + 2],
+                           (unsigned long long)q.FileMapTrace[fb + 3],
+                           (unsigned long long)q.FileMapTrace[fb + 4],
+                           (unsigned long long)q.FileMapTrace[fb + 5],
+                           (unsigned long long)q.FileMapTrace[fb + 6]);
+                }
             }
             printf("  mmapBytes:");
             {

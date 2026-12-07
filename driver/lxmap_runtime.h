@@ -15,6 +15,8 @@ static ULONG g_FileOverlayEnable = 1;
 static ULONG g_FileMmapCalls = 0;
 static ULONG64 g_FileMmapSeq[8];
 static ULONG g_FileMmapSeqCount = 0;
+static ULONG64 g_FileMapTrace[28];
+static ULONG g_FileMapTraceCount = 0;
 
 static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 *ViewBase)
 {
@@ -340,6 +342,17 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     flags = registers.Args[3];
     fd = (LONG)registers.Args[4];
     offset = registers.Args[5];
+    if (g_FileMapTraceCount < 4)
+    {
+        ULONG traceBase = g_FileMapTraceCount * 7;
+        g_FileMapTrace[traceBase + 0] = address;
+        g_FileMapTrace[traceBase + 1] = length;
+        g_FileMapTrace[traceBase + 2] = protection;
+        g_FileMapTrace[traceBase + 3] = flags;
+        g_FileMapTrace[traceBase + 4] = (ULONG64)(ULONG)fd;
+        g_FileMapTrace[traceBase + 5] = offset;
+    }
+    g_FileMapTraceCount++;
     g_MmapDebug[0] = address;
     g_MmapDebug[1] = length;
     g_MmapDebug[2] = protection;
@@ -389,6 +402,24 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     }
     if ((flags & 0x10u) != 0)
     {
+        if (g_FileOverlayEnable != 0 && address != 0 &&
+            LxFindFileView(fd, address - offset, length, &viewBase))
+        {
+            ULONG64 delta = address - offset - viewBase;
+            ULONG64 overlay = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
+                                                       (ULONG64)fileInfo.EndOfFile.QuadPart,
+                                                       viewBase, g_FileViews[0].Size);
+            if ((LONG64)overlay < 0)
+            {
+                return overlay;
+            }
+            g_MmapDebug[8] = overlay;
+            g_MmapDebug[11] = 0xC2u;
+            g_MmapCount++;
+            g_LastMmapAddress = viewBase + delta;
+            g_LastMmapStatus = 0;
+            return viewBase + delta;
+        }
         if (address == 0 || (address & 0xFFFull) != 0)
         {
             g_MmapDebug[11] = 0xF4u;

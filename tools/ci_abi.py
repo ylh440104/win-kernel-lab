@@ -84,7 +84,7 @@ def preflight():
     assert driver.count('return LxSysMunmapDecoded(Context);') == 1
     assert 'LX_SYS_PREAD64' in driver
     assert 'lxmap_runtime.h' in driver
-    assert driver.count('return LxSysMmapFile(Context);') == 1
+    assert driver.count('ULONG64 fileMapResult = LxSysMmapFile(Context);') == 1
     assert 'LxLoadInterpreterImage' in driver
     assert 'g_LdsoSelfBoot = 1' in driver
     print('WRITEV_DISPATCH and frame decoder verified')

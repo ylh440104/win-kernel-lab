@@ -788,6 +788,8 @@ typedef struct _LX_QUERY_RESULT
     ULONG64 AtPhdr;
     ULONG64 AtPhnum;
     ULONG64 FileMmapFail[4];
+    ULONG64 FileMapTrace[28];
+    ULONG FileMapTraceCount;
 } LX_QUERY_RESULT;
 
 DRIVER_INITIALIZE DriverEntry;
@@ -3213,7 +3215,12 @@ static ULONG64 LxHandleSyscall(ULONG64 Number, ULONG64 *Parameters, ULONG64 Cont
         mapOffset = registers.Args[5];
         if ((mapFlags & 0x20u) == 0)
         {
-            return LxSysMmapFile(Context);
+            ULONG64 fileMapResult = LxSysMmapFile(Context);
+            if (g_FileMapTraceCount != 0 && g_FileMapTraceCount <= 4)
+            {
+                g_FileMapTrace[(g_FileMapTraceCount - 1) * 7 + 6] = fileMapResult;
+            }
+            return fileMapResult;
         }
         if (mapLength == 0 || mapLength > 0x40000000ull || (mapOffset & 0xFFF) != 0)
         {
@@ -10345,6 +10352,11 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapRaw[i] = g_FileMmapSeq[i];
             }
+            for (i = 0; i < 28; i++)
+            {
+                result->FileMapTrace[i] = g_FileMapTrace[i];
+            }
+            result->FileMapTraceCount = g_FileMapTraceCount;
             for (i = 0; i < 16; i++)
             {
                 result->MmapBytes[i] = g_MmapBytes[i];
