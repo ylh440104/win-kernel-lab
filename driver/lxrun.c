@@ -4705,9 +4705,8 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
     }
-    if (Record != NULL && TrapFrame != NULL && g_ExceptionCount > 8 &&
-        g_PicoProcessObject != NULL && PsGetCurrentProcess() == g_PicoProcessObject &&
-        Record->ExceptionCode == STATUS_ACCESS_VIOLATION && g_ExcEscapeCount == 0)
+    if (g_ExcEscapeCount == 0 && Record != NULL && TrapFrame != NULL &&
+        g_PicoProcessObject != NULL && PsGetCurrentProcess() == g_PicoProcessObject)
     {
         ULONG64 faultRip = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
         ULONG64 frameRip = 0;
