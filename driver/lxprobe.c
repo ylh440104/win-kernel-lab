@@ -1289,8 +1289,8 @@ printf("  writeLen=%lu\n", q.WriteLength);
                    (unsigned long long)q.MmapDebug[2], (unsigned long long)q.MmapDebug[3],
                    (unsigned long long)q.MmapDebug[4], (unsigned long long)q.MmapDebug[5],
                    (unsigned long long)q.MmapDebug[6], (unsigned long long)q.MmapDebug[7],
-                   (unsigned long long)q.MmapDebug[8], (unsigned long long)q.MmapDebug[9],
-                   (unsigned long long)q.MmapDebug[10], (unsigned long long)q.MmapDebug[11]);
+                   (unsigned long long)q.MmapDebug[12], (unsigned long long)q.MmapDebug[13],
+                   (unsigned long long)q.MmapDebug[14], (unsigned long long)q.MmapDebug[15]);
             {
                 int bi;
                 printf("  FILEMAPSEQ:");
