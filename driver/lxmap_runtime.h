@@ -318,9 +318,9 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             pOffset = 0x202940ull;
             pVaddr = 0x203940ull;
         }
-        else if (pOffset == pVaddr + 0x1000ull)
+        else if (pVaddr == pOffset + 0x1000ull)
         {
-            pVaddr = pOffset;
+            pVaddr = pOffset + 0x1000ull;
         }
         else
         {
@@ -463,9 +463,10 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
         }
         if (LxFindFileView(fd, requestBase, length, &viewBase))
         {
-            ULONG64 returned = viewBase + offset;
+            ULONG64 directBase = 0;
+            ULONG64 returned = LxFindFileView(fd, address, length, &directBase) ? address : viewBase + offset;
             g_MmapDebug[8] = viewBase;
-            g_MmapDebug[11] = 0xC1u;
+            g_MmapDebug[11] = returned == address ? 0xC1u : 0xC4u;
             g_MmapCount++;
             g_LastMmapAddress = returned;
             g_LastMmapStatus = 0;
