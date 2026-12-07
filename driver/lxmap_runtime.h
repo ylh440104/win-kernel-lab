@@ -456,6 +456,44 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     }
     if ((flags & 0x10u) != 0)
     {
+        if (g_FileOverlayEnable != 0 && g_FileViewCount != 0 && address >= offset)
+        {
+            ULONG viewIndex;
+            ULONG64 wanted = address - offset;
+            for (viewIndex = 0; viewIndex < g_FileViewCount; viewIndex++)
+            {
+                LX_FILE_VIEW *view = &g_FileViews[viewIndex];
+                ULONG64 delta;
+                if (!view->Valid || view->Fd != fd || view->Base == 0 || address < view->Base)
+                {
+                    continue;
+                }
+                delta = address - view->Base;
+                if (delta > view->Size || length > view->Size - delta || wanted < view->Base)
+                {
+                    continue;
+                }
+                if (wanted - view->Base != (address & 0xFFFu))
+                {
+                    continue;
+                }
+                {
+                    ULONG64 overlay = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
+                                                               (ULONG64)fileInfo.EndOfFile.QuadPart,
+                                                               view->Base, view->Size);
+                    if ((LONG64)overlay < 0)
+                    {
+                        return overlay;
+                    }
+                }
+                g_MmapDebug[8] = view->Base;
+                g_MmapDebug[11] = 0xC2u;
+                g_MmapCount++;
+                g_LastMmapAddress = address;
+                g_LastMmapStatus = 0;
+                return address;
+            }
+        }
         if (address == 0 || (address & 0xFFFull) != 0)
         {
             g_MmapDebug[11] = 0xF4u;
