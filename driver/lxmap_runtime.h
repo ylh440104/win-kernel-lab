@@ -427,9 +427,9 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
     {
         wholeSize = offset + length;
     }
-    if (wholeSize > 0x2000000ull)
+    if (wholeSize > 0x4000000ull)
     {
-        wholeSize = 0x2000000ull;
+        return (ULONG64)(-12);
     }
     base = requestBase != 0 ? (PVOID)(ULONG_PTR)requestBase : NULL;
     viewSize = (SIZE_T)wholeSize;
