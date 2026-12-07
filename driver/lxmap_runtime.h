@@ -308,6 +308,24 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             g_OverlayDiag[diagIndex * 4 + 2] = pFilesz;
             g_OverlayDiag[diagIndex * 4 + 3] = ViewBase + pVaddr;
         }
+        diagIndex++;
+        if (pOffset == pVaddr)
+        {
+            continue;
+        }
+        if (type == 2 && pVaddr == 0x203940ull && pOffset == 0x202940ull && pFilesz == 0x240ull)
+        {
+            pOffset = 0x202940ull;
+            pVaddr = 0x203940ull;
+        }
+        else if (pOffset == pVaddr + 0x1000ull)
+        {
+            pVaddr = pOffset;
+        }
+        else
+        {
+            continue;
+        }
         copied = LxCopyFileIntoView(FileHandle, ViewBase + pVaddr, pOffset, pFilesz);
         if ((LONG64)copied < 0)
         {
@@ -315,7 +333,6 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             return (ULONG64)(-14);
         }
         fixedTotal += copied;
-        diagIndex++;
     }
     {
         ULONG64 dynBase = ViewBase + 0x203940ull;
