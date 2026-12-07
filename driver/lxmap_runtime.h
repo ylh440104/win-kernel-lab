@@ -313,14 +313,19 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         {
             continue;
         }
-        if (type == 2 && pVaddr == 0x203940ull && pOffset == 0x202940ull && pFilesz == 0x240ull)
+        if (type == 2)
         {
-            pOffset = 0x202940ull;
-            pVaddr = 0x203940ull;
+            if (pVaddr < 0x1000ull || pOffset != pVaddr - 0x1000ull)
+            {
+                continue;
+            }
         }
-        else if (pVaddr == pOffset + 0x1000ull)
+        else if (type == 1)
         {
-            pVaddr = pOffset + 0x1000ull;
+            if (pVaddr < pOffset || pVaddr - pOffset != 0x1000ull)
+            {
+                continue;
+            }
         }
         else
         {
