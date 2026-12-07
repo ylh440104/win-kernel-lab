@@ -446,12 +446,21 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
                 {
                     continue;
                 }
-                delta = wanted - view->Base;
+                if (address < view->Base)
+                {
+                    continue;
+                }
+                delta = address - view->Base;
                 if (delta > view->Size || length > view->Size - delta)
                 {
                     continue;
                 }
-                viewBase = wanted;
+                if (offset > address || address - offset < view->Base ||
+                    address - offset - view->Base != (address & 0xFFFu))
+                {
+                    continue;
+                }
+                viewBase = address - offset - (address & 0xFFFu);
                 if (g_FileOverlayEnable != 0)
                 {
                     ULONG64 overlay = LxOverlayShiftedSegments(g_FdTable[fd].Handle,
@@ -466,7 +475,7 @@ static ULONG64 LxSysMmapFile(ULONG64 Context)
                 }
                 else
                 {
-                    g_MmapDebug[8] = wanted;
+                    g_MmapDebug[8] = viewBase;
                     g_MmapDebug[11] = 0xC3u;
                 }
                 g_MmapCount++;
