@@ -11,7 +11,7 @@ typedef struct _LX_FILE_VIEW
 static LX_FILE_VIEW g_FileViews[LX_MAX_FILE_VIEWS];
 static ULONG g_FileViewCount = 0;
 static ULONG64 g_FileMmapFail[4];
-static ULONG g_FileOverlayEnable = 0;
+static ULONG g_FileOverlayEnable = 1;
 static ULONG g_FileMmapCalls = 0;
 static ULONG64 g_FileMmapSeq[8];
 static ULONG g_FileMmapSeqCount = 0;
@@ -212,11 +212,10 @@ static ULONG64 LxZeroUserRange(ULONG64 Address, ULONG64 Length)
     ULONG64 done = 0;
     while (done < Length)
     {
-        ULONG64 zero = 0;
-        ULONG64 n = (Length - done > sizeof(zero)) ? sizeof(zero) : Length - done;
+        ULONG64 n = (Length - done > 0x10000ull) ? 0x10000ull : Length - done;
         __try
         {
-            RtlCopyMemory((PVOID)(ULONG_PTR)(Address + done), &zero, (SIZE_T)n);
+            RtlZeroMemory((PVOID)(ULONG_PTR)(Address + done), (SIZE_T)n);
         }
         __except (EXCEPTION_EXECUTE_HANDLER)
         {
@@ -332,19 +331,30 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
             return (ULONG64)(-14);
         }
         fixedTotal += copied;
-        if (pMemsz > pFilesz && pVaddr < WholeSize && pMemsz - pFilesz <= 0x800000ull)
+        if (pMemsz > pFilesz && pVaddr < WholeSize)
         {
             ULONG64 bssStart = pVaddr + pFilesz;
             ULONG64 bssLength = pMemsz - pFilesz;
-            if (bssStart < WholeSize && bssLength <= WholeSize - bssStart)
+            if (bssStart < WholeSize)
             {
-                ULONG64 zeroed = LxZeroUserRange(ViewBase + bssStart, bssLength);
-                if ((LONG64)zeroed < 0)
+                if (bssLength > WholeSize - bssStart)
                 {
-                    ExFreePoolWithTag(phdrs, 'pExL');
-                    return (ULONG64)(-14);
+                    bssLength = WholeSize - bssStart;
                 }
-                fixedTotal += zeroed;
+                if (bssLength > 0x800000ull)
+                {
+                    bssLength = 0x800000ull;
+                }
+                if (bssLength != 0)
+                {
+                    ULONG64 zeroed = LxZeroUserRange(ViewBase + bssStart, bssLength);
+                    if ((LONG64)zeroed < 0)
+                    {
+                        ExFreePoolWithTag(phdrs, 'pExL');
+                        return (ULONG64)(-14);
+                    }
+                    fixedTotal += zeroed;
+                }
             }
         }
     }

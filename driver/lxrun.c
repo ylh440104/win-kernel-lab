@@ -4698,30 +4698,38 @@ static ULONG64 LxDispatchException(PEXCEPTION_RECORD Record, PVOID ExceptionFram
     {
         g_ExcAddrSeq[g_ExceptionCount - 1] = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
     }
-    if (Record != NULL && TrapFrame != NULL && g_ExceptionCount > 8)
+    if (Record != NULL && TrapFrame != NULL && g_ExceptionCount > 8 &&
+        g_PicoProcessObject != NULL && PsGetCurrentProcess() == g_PicoProcessObject &&
+        Record->ExceptionCode == STATUS_ACCESS_VIOLATION && g_ExcEscapeCount == 0)
     {
         ULONG64 faultRip = (ULONG64)(ULONG_PTR)Record->ExceptionAddress;
-        g_ExcRepeatRip = faultRip;
-        g_ExcRepeatCount++;
-        if (g_ExcRepeatCount == 300)
+        ULONG64 frameRip = 0;
+        __try
         {
-            ULONG64 escape = LxEnsureEscapePage();
-            if (escape != 0)
+            RtlCopyMemory(&frameRip, (PUCHAR)TrapFrame + 0x168, sizeof(frameRip));
+            if (faultRip <= (ULONG64)(ULONG_PTR)MmHighestUserAddress &&
+                frameRip <= (ULONG64)(ULONG_PTR)MmHighestUserAddress)
             {
-                ULONG64 exitNo = 231;
-                ULONG64 zero = 0;
-                __try
+                g_ExcRepeatRip = faultRip;
+                g_ExcRepeatCount++;
+                if (g_ExcRepeatCount == 300)
                 {
-                    RtlCopyMemory((PUCHAR)TrapFrame + 0x30, &exitNo, 8);
-                    RtlCopyMemory((PUCHAR)TrapFrame + 0x168, &escape, 8);
-                    RtlCopyMemory((PUCHAR)TrapFrame + 0x148, &zero, 8);
-                    g_ExcEscapeCount++;
-                }
-                __except (EXCEPTION_EXECUTE_HANDLER)
-                {
-                    g_ExcEscapeCount = 0xDEAD;
+                    ULONG64 escape = LxEnsureEscapePage();
+                    if (escape != 0)
+                    {
+                        ULONG64 exitNo = 231;
+                        ULONG64 zero = 0;
+                        RtlCopyMemory((PUCHAR)TrapFrame + 0x30, &exitNo, 8);
+                        RtlCopyMemory((PUCHAR)TrapFrame + 0x168, &escape, 8);
+                        RtlCopyMemory((PUCHAR)TrapFrame + 0x148, &zero, 8);
+                        g_ExcEscapeCount++;
+                    }
                 }
             }
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            g_ExcEscapeCount = 0xDEAD;
         }
     }
     return 0;
