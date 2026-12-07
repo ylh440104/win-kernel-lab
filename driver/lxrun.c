@@ -10323,14 +10323,14 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
             }
-            for (i = 0; i < 12; i++)
-            {
-                result->MmapDebug[i] = g_OverlayDiag[i];
-            }
 
             for (i = 0; i < 40; i++)
             {
                 result->MmapContext[i] = g_MmapContext[i];
+            }
+            for (i = 0; i < 12; i++)
+            {
+                result->MmapContext[i] = g_OverlayDiag[i];
             }
             for (i = 0; i < 24; i++)
             {
