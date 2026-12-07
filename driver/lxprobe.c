@@ -1301,13 +1301,13 @@ printf("  writeLen=%lu\n", q.WriteLength);
                 printf("\n");
             }
             printf("  OVERLAYRUN: %llx %llx %llx %llx %llx %llx %llx %llx\n",
-                   (unsigned long long)q.FileMapTrace[0], (unsigned long long)q.FileMapTrace[1],
-                   (unsigned long long)q.FileMapTrace[2], (unsigned long long)q.FileMapTrace[3],
-                   (unsigned long long)q.FileMapTrace[4], (unsigned long long)q.FileMapTrace[5],
-                   (unsigned long long)q.FileMapTrace[6], (unsigned long long)q.FileMapTrace[7]);
+                   (unsigned long long)q.MmapContext[0], (unsigned long long)q.MmapContext[1],
+                   (unsigned long long)q.MmapContext[2], (unsigned long long)q.MmapContext[3],
+                   (unsigned long long)q.MmapContext[4], (unsigned long long)q.MmapContext[5],
+                   (unsigned long long)q.MmapContext[6], (unsigned long long)q.MmapContext[7]);
             printf("  OVERLAYTAIL: %llx %llx %llx %llx\n",
-                   (unsigned long long)q.FileMapTrace[12], (unsigned long long)q.FileMapTrace[13],
-                   (unsigned long long)q.FileMapTrace[14], (unsigned long long)q.FileMapTrace[15]);
+                   (unsigned long long)q.MmapContext[8], (unsigned long long)q.MmapContext[9],
+                   (unsigned long long)q.MmapContext[10], (unsigned long long)q.MmapContext[11]);
             printf("  FILEMAPTRACE: count=%lu\n", q.FileMapTraceCount);
             {
                 int fi;

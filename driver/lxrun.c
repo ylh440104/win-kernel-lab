@@ -10328,6 +10328,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapContext[i] = g_MmapContext[i];
             }
+            for (i = 0; i < 12; i++)
+            {
+                result->MmapContext[i] = g_OverlayDiag[i];
+            }
             for (i = 0; i < 24; i++)
             {
                 result->MmapContext[i] = g_ExcDynTags[i];
@@ -10350,10 +10354,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             for (i = 0; i < 28; i++)
             {
                 result->FileMapTrace[i] = g_FileMapTrace[i];
-            }
-            for (i = 0; i < 16; i++)
-            {
-                result->MmapBytes[i] = (UCHAR)((ULONG64 *)g_OverlayDiag)[i];
             }
             for (i = 0; i < 8; i++)
             {
