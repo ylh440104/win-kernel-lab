@@ -10319,6 +10319,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->LastMmapAddress = g_LastMmapAddress;
             result->LastMmapStatus = g_LastMmapStatus;
 
+            for (i = 0; i < 40; i++)
+            {
+                result->MmapContext[i] = g_MmapContext[i];
+            }
             for (i = 0; i < 24; i++)
             {
                 result->MmapContext[i] = g_ExcDynTags[i];
@@ -10327,7 +10331,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapContext[24 + i] = g_ExcLInfo[i];
             }
-
             for (i = 0; i < 4; i++)
             {
                 result->MmapContext[32 + i] = g_ExcDynTail[i];
@@ -10338,7 +10341,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->MmapContext[38] = (ULONG64)g_ExcRepeatCount;
             result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
             result->MmapContext[34] = g_ExcEscapeBase;
-
             for (i = 0; i < 28; i++)
             {
                 result->FileMapTrace[i] = g_FileMapTrace[i];
@@ -10348,10 +10350,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
                 result->MmapRaw[i] = g_FileMmapSeq[i];
             }
             result->FileMapTraceCount = g_FileMapTraceCount;
-            for (i = 0; i < 40; i++)
-            {
-                result->MmapContext[i] = g_MmapContext[i];
-            }
             for (i = 0; i < 16; i++)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
