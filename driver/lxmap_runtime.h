@@ -29,6 +29,14 @@ static BOOLEAN LxFindFileView(LONG Fd, ULONG64 Address, ULONG64 Length, ULONG64 
     for (index = 0; index < g_FileViewCount; index++)
     {
         const LX_FILE_VIEW *view = &g_FileViews[index];
+        if (view->Valid && view->Base == Address && view->Size == Length && view->Fd == Fd)
+        {
+            if (ViewBase != NULL)
+            {
+                *ViewBase = view->Base;
+            }
+            return TRUE;
+        }
         ULONG64 delta;
         if (!view->Valid || view->Fd != Fd || view->Base == 0)
         {
@@ -297,18 +305,10 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         pVaddr = *(ULONG64 *)(ph + 0x10);
         pFilesz = *(ULONG64 *)(ph + 0x20);
         if (pFilesz == 0 || pFilesz > 0x10000ull || pOffset + pFilesz > FileSize ||
-            pVaddr + pFilesz < pVaddr || pVaddr + pFilesz > WholeSize || pOffset == pVaddr)
+            pVaddr + pFilesz < pVaddr || pVaddr + pFilesz > WholeSize)
         {
             continue;
         }
-        if (diagIndex < 4)
-        {
-            g_OverlayDiag[diagIndex * 4] = ((ULONG64)type << 56) | ((ULONG64)index << 48) | pOffset;
-            g_OverlayDiag[diagIndex * 4 + 1] = pVaddr;
-            g_OverlayDiag[diagIndex * 4 + 2] = pFilesz;
-            g_OverlayDiag[diagIndex * 4 + 3] = ViewBase + pVaddr;
-        }
-        diagIndex++;
         if (pOffset == pVaddr)
         {
             continue;
@@ -331,6 +331,14 @@ static ULONG64 LxOverlayShiftedSegments(HANDLE FileHandle, ULONG64 FileSize, ULO
         {
             continue;
         }
+        if (diagIndex < 4)
+        {
+            g_OverlayDiag[diagIndex * 4] = ((ULONG64)type << 56) | ((ULONG64)index << 48) | pOffset;
+            g_OverlayDiag[diagIndex * 4 + 1] = pVaddr;
+            g_OverlayDiag[diagIndex * 4 + 2] = pFilesz;
+            g_OverlayDiag[diagIndex * 4 + 3] = ViewBase + pVaddr;
+        }
+        diagIndex++;
         copied = LxCopyFileIntoView(FileHandle, ViewBase + pVaddr, pOffset, pFilesz);
         if ((LONG64)copied < 0)
         {
