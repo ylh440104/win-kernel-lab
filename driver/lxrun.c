@@ -10330,6 +10330,22 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->LastStatStatus = g_LastStatStatus;
             result->LastStatSize = g_LastStatSize;
             result->LastStatMode = g_LastStatMode;
+            RtlCopyMemory(result->LastDirectoryPath, g_LastDirectoryPath, sizeof(result->LastDirectoryPath));
+            RtlCopyMemory(result->LastStatPath, g_LastStatPath, sizeof(result->LastStatPath));
+
+            for (i = 0; i < 8; i++)
+            {
+                result->WriteDebug[i] = g_WriteDebug[i];
+            }
+
+            for (i = 0; i < 64; i++)
+            {
+                result->WriteContext[i] = g_WriteContext[i];
+            }
+
+            RtlCopyMemory(result->WriteBuffer, g_WriteBuffer, sizeof(result->WriteBuffer));
+        }
+
             for (i = 0; i < 16; i++)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
@@ -10356,22 +10372,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
             }
-            RtlCopyMemory(result->LastDirectoryPath, g_LastDirectoryPath, sizeof(result->LastDirectoryPath));
-            RtlCopyMemory(result->LastStatPath, g_LastStatPath, sizeof(result->LastStatPath));
-
-            for (i = 0; i < 8; i++)
-            {
-                result->WriteDebug[i] = g_WriteDebug[i];
-            }
-
-            for (i = 0; i < 64; i++)
-            {
-                result->WriteContext[i] = g_WriteContext[i];
-            }
-
-            RtlCopyMemory(result->WriteBuffer, g_WriteBuffer, sizeof(result->WriteBuffer));
-        }
-
         outLen = sizeof(LX_QUERY_RESULT);
         }
     }
