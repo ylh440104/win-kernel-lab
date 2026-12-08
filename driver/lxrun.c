@@ -10318,6 +10318,15 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->MmapCount = g_MmapCount;
             result->LastMmapAddress = g_LastMmapAddress;
             result->LastMmapStatus = g_LastMmapStatus;
+            for (i = 0; i < 28; i++)
+            {
+                result->FileMapTrace[i] = g_FileMapTrace[i];
+            }
+            result->FileMapTraceCount = g_FileMapTraceCount;
+            for (i = 0; i < 28; i++)
+            {
+                result->FileMapTrace[i] = g_FileMapTrace[i];
+            }
 
             result->GetDentsCount = g_GetDentsCount;
             result->GetDentsStatus = g_GetDentsStatus;
