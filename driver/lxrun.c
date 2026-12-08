@@ -10330,6 +10330,32 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->LastStatStatus = g_LastStatStatus;
             result->LastStatSize = g_LastStatSize;
             result->LastStatMode = g_LastStatMode;
+            for (i = 0; i < 16; i++)
+            {
+                result->MmapDebug[i] = g_MmapDebug[i];
+            }
+            for (i = 0; i < 24; i++)
+            {
+                result->MmapContext[i] = g_ExcDynTags[i];
+            }
+            for (i = 0; i < 8; i++)
+            {
+                result->MmapContext[24 + i] = g_ExcLInfo[i];
+            }
+            for (i = 0; i < 4; i++)
+            {
+                result->MmapContext[32 + i] = g_ExcDynTail[i];
+            }
+            result->MmapContext[35] = g_ExcEscapePage;
+            result->MmapContext[36] = g_ExcEscapeCount;
+            result->MmapContext[37] = g_ExcRepeatRip;
+            result->MmapContext[38] = (ULONG64)g_ExcRepeatCount;
+            result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
+            result->MmapContext[34] = g_ExcEscapeBase;
+            for (i = 0; i < 16; i++)
+            {
+                result->MmapDebug[i] = g_OverlayDiag[i];
+            }
             RtlCopyMemory(result->LastDirectoryPath, g_LastDirectoryPath, sizeof(result->LastDirectoryPath));
             RtlCopyMemory(result->LastStatPath, g_LastStatPath, sizeof(result->LastStatPath));
 
