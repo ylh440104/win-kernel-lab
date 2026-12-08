@@ -424,6 +424,7 @@ typedef struct _LX_QUERY_RESULT
     ULONG64 FileMmapFail[4];
     ULONG64 FileMapTrace[28];
     ULONG FileMapTraceCount;
+    ULONG64 OverlayDiag[16];
 } LX_QUERY_RESULT;
 
 typedef struct _LX_ELF_SEG
@@ -1301,13 +1302,13 @@ printf("  writeLen=%lu\n", q.WriteLength);
                 printf("\n");
             }
             printf("  OVERLAYRUN: %llx %llx %llx %llx %llx %llx %llx %llx\n",
-                   (unsigned long long)q.MmapDebug[0], (unsigned long long)q.MmapDebug[1],
-                   (unsigned long long)q.MmapDebug[2], (unsigned long long)q.MmapDebug[3],
-                   (unsigned long long)q.MmapDebug[4], (unsigned long long)q.MmapDebug[5],
-                   (unsigned long long)q.MmapDebug[6], (unsigned long long)q.MmapDebug[7]);
+                   (unsigned long long)q.OverlayDiag[0], (unsigned long long)q.OverlayDiag[1],
+                   (unsigned long long)q.OverlayDiag[2], (unsigned long long)q.OverlayDiag[3],
+                   (unsigned long long)q.OverlayDiag[4], (unsigned long long)q.OverlayDiag[5],
+                   (unsigned long long)q.OverlayDiag[6], (unsigned long long)q.OverlayDiag[7]);
             printf("  OVERLAYTAIL: %llx %llx %llx %llx\n",
-                   (unsigned long long)q.MmapDebug[8], (unsigned long long)q.MmapDebug[9],
-                   (unsigned long long)q.MmapDebug[10], (unsigned long long)q.MmapDebug[11]);
+                   (unsigned long long)q.OverlayDiag[8], (unsigned long long)q.OverlayDiag[9],
+                   (unsigned long long)q.OverlayDiag[10], (unsigned long long)q.OverlayDiag[11]);
             printf("  FILEMAPTRACE: count=%lu\n", q.FileMapTraceCount);
             {
                 int fi;
