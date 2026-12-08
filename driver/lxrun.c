@@ -10354,13 +10354,13 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             {
                 result->MmapDebug[i] = g_MmapDebug[i];
             }
-            result->SeekCount = g_SeekCount;
-            result->LastSeekResult = g_LastSeekResult;
-
             for (i = 0; i < 16; i++)
             {
                 result->MmapDebug[i] = g_OverlayDiag[i];
             }
+            result->SeekCount = g_SeekCount;
+            result->LastSeekResult = g_LastSeekResult;
+
             for (i = 0; i < 12; i++)
             {
                 result->ReadDebug[i] = g_ReadDebug[i];
