@@ -10346,14 +10346,6 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             RtlCopyMemory(result->WriteBuffer, g_WriteBuffer, sizeof(result->WriteBuffer));
         }
 
-        for (i = 0; i < 40; i++)
-        {
-            result->MmapContext[i] = 0;
-        }
-        for (i = 0; i < 16; i++)
-        {
-            result->MmapDebug[i] = g_MmapDebug[i];
-        }
         for (i = 0; i < 24; i++)
         {
             result->MmapContext[i] = g_ExcDynTags[i];
