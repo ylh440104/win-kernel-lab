@@ -10085,6 +10085,25 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             result->FlagAddr = g_FlagAddr;
 
             result->ThreadStatus = g_ThreadStatus;
+            RtlZeroMemory(result->MmapContext, sizeof(result->MmapContext));
+            for (i = 0; i < 24; i++)
+            {
+                result->MmapContext[i] = g_ExcDynTags[i];
+            }
+            for (i = 0; i < 8; i++)
+            {
+                result->MmapContext[24 + i] = g_ExcLInfo[i];
+            }
+            for (i = 0; i < 4; i++)
+            {
+                result->MmapContext[32 + i] = g_ExcDynTail[i];
+            }
+            result->MmapContext[35] = g_ExcEscapePage;
+            result->MmapContext[36] = g_ExcEscapeCount;
+            result->MmapContext[37] = g_ExcRepeatRip;
+            result->MmapContext[38] = (ULONG64)g_ExcRepeatCount;
+            result->MmapContext[39] = (ULONG64)g_ExcEscapeStatus;
+            result->MmapContext[34] = g_ExcEscapeBase;
             result->StackBase = g_StackBase;
             result->ThreadHandle = g_ThreadHandle;
             result->SyscallCount = g_SyscallCount;
