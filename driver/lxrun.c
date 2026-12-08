@@ -10086,6 +10086,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
 
             result->ThreadStatus = g_ThreadStatus;
             RtlZeroMemory(result->MmapContext, sizeof(result->MmapContext));
+            for (i = 0; i < 16; i++)
+            {
+                result->MmapDebug[i] = g_MmapDebug[i];
+            }
             for (i = 0; i < 24; i++)
             {
                 result->MmapContext[i] = g_ExcDynTags[i];
