@@ -10362,10 +10362,10 @@ static NTSTATUS LxrunDeviceControl(PDEVICE_OBJECT DeviceObject, PIRP Irp)
             }
 
             RtlCopyMemory(result->WriteBuffer, g_WriteBuffer, sizeof(result->WriteBuffer));
-            for (i = 0; i < 16; i++)
-            {
-                result->OverlayDiag[i] = g_OverlayDiag[i];
-            }
+        }
+        for (i = 0; i < 16; i++)
+        {
+            result->OverlayDiag[i] = g_OverlayDiag[i];
         }
         outLen = sizeof(LX_QUERY_RESULT);
         }
